@@ -1,0 +1,77 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: westara-westara_web_1
+      APP_PORT: 3003
+
+  db:
+    image: postgres:16.16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: on-failure
+    environment:
+      POSTGRES_USER: westara_owner
+      POSTGRES_PASSWORD: ${APP_WESTARA_POSTGRES_OWNER_PASSWORD}
+      POSTGRES_DB: westara
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U westara_owner -d westara"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  prepare-db:
+    image: ghcr.io/westara/westara:1.2.39@sha256:d8fa70db0797b6e4b4c8f3b2a503ef9eee902d2e86980eda134f3f63578b1b33
+    command: ["node", "scripts/prepare-self-host-db.mjs"]
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://captain_app:${APP_WESTARA_CAPTAIN_APP_PASSWORD}@db:5432/westara
+      DATABASE_URL_UNPOOLED: postgresql://westara_owner:${APP_WESTARA_POSTGRES_OWNER_PASSWORD}@db:5432/westara
+    healthcheck:
+      disable: true
+
+  web:
+    image: ghcr.io/westara/westara:1.2.39@sha256:d8fa70db0797b6e4b4c8f3b2a503ef9eee902d2e86980eda134f3f63578b1b33
+    command: ["node", "apps/westara/server.js"]
+    restart: on-failure
+    depends_on:
+      prepare-db:
+        condition: service_completed_successfully
+    environment:
+      DEPLOYMENT_MODE: sovereign
+      DATABASE_URL: postgresql://captain_app:${APP_WESTARA_CAPTAIN_APP_PASSWORD}@db:5432/westara
+      DATABASE_URL_UNPOOLED: postgresql://westara_owner:${APP_WESTARA_POSTGRES_OWNER_PASSWORD}@db:5432/westara
+      NEXTAUTH_URL: http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}
+      AUTH_URL: http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}
+      NEXTAUTH_SECRET: ${APP_WESTARA_NEXTAUTH_SECRET}
+      AUTH_SECRET: ${APP_WESTARA_NEXTAUTH_SECRET}
+      CRON_SECRET: ${APP_WESTARA_CRON_SECRET}
+      INTEGRATION_SECRETS_KEY: ${APP_WESTARA_INTEGRATION_SECRETS_KEY}
+      BOOK_SECRETS_KEY: ${APP_WESTARA_BOOK_SECRETS_KEY}
+      REGISTRATION_ENABLED: "false"
+      INTERNAL_CRON_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3003/api/health/ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+
+  cron:
+    image: ghcr.io/westara/westara:1.2.39@sha256:d8fa70db0797b6e4b4c8f3b2a503ef9eee902d2e86980eda134f3f63578b1b33
+    command: ["node", "scripts/run-internal-cron.mjs"]
+    restart: on-failure
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DEPLOYMENT_MODE: sovereign
+      CRON_SECRET: ${APP_WESTARA_CRON_SECRET}
+      INTERNAL_CRON_ENABLED: "true"
+      INTERNAL_CRON_BASE_URL: http://web:3003
+    healthcheck:
+      disable: true
