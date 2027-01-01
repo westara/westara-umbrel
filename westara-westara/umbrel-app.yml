@@ -10,7 +10,7 @@ description: >-
   Westara is a self-hosted personal finance, portfolio, and household budget console. Keep your accounts, transactions, budgets, holdings and net-worth reports on your own server. There is no subscription on that install.
 
 
-  Getting started: open Westara after installing to create your first administrator account through the browser setup screen. Public registration stays closed by default, and you can enable authenticator-app two-factor authentication (2FA) in Westara's settings.
+  Getting started: after installing, create your first administrator account from umbrelOS (Settings > Advanced settings > Terminal > umbrelOS) or SSH by running: docker exec -it westara-westara_web_1 node scripts/create-sovereign-admin.mjs --email you@example.com --generate (add --name "Your Name" if you like; the generated password is printed once). Then open Westara to sign in. Public registration stays closed by default, and you can enable authenticator-app two-factor authentication (2FA) in Westara's settings.
 
 
   What you can do
@@ -36,7 +36,7 @@ description: >-
   - Bitcoin (BTC) watch-only wallets: mempool.space sees every address it looks up (falling back to blockstream.info or mempool.emzy.de if unreachable). For an extended public key, Westara sends the derived addresses it scans, not the key itself.
 
 
-  - Bitcoin XBT watch-only wallets: xbt.westara.io, run by Westara's developers, sees the addresses, or mempool.guide or mempool.kilombino.com when it doesn't answer.
+  - Bitcoin XBT watch-only wallets (Bitcoin XBT runs on the BLAKE2b chain, separate from Bitcoin BTC): xbt.westara.io, run by Westara's developers, sees the addresses, or mempool.guide or mempool.kilombino.com when it doesn't answer.
 
   - This self-hosted install has no built-in AI. The broker connection stays disabled unless you add your own API key in Westara's settings.
 releaseNotes: >-

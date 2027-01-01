@@ -28,9 +28,16 @@ westara-umbrel/
 
 All six runtime secrets (`POSTGRES_OWNER_PASSWORD`, `CAPTAIN_APP_PASSWORD`, `NEXTAUTH_SECRET`, `CRON_SECRET`, `INTEGRATION_SECRETS_KEY`, and `BOOK_SECRETS_KEY`) are derived deterministically per install via Umbrel's `derive_entropy` in `westara-westara/exports.sh`. Keys never rotate across restarts or updates, keeping encrypted IBANs, account notes, and integration secrets intact.
 
-## Admin accounts & password recovery
+## First-run setup & password recovery
 
-Public registration is disabled (`REGISTRATION_ENABLED=false`). See the [Westara self-hosting documentation](https://github.com/westara/westara/blob/main/docs/self-hosting.md) for creating the first administrator account, adding household members, and resetting passwords or 2FA via the app container (`westara-westara_web_1`).
+Public registration is disabled (`REGISTRATION_ENABLED=false`), and there is no browser `/setup` screen. After installing Westara, create your first administrator account from umbrelOS (**Settings > Advanced settings > Terminal > umbrelOS**) or over SSH:
+
+```bash
+docker exec -it westara-westara_web_1 node scripts/create-sovereign-admin.mjs \
+  --email you@example.com --generate --name "Your Name"
+```
+
+The generated password is printed once. Open Westara to sign in, and enable authenticator-app 2FA in Westara's settings. See the [Westara self-hosting documentation](https://github.com/westara/westara/blob/main/docs/self-hosting.md) for adding household members or resetting passwords/2FA via `westara-westara_web_1`.
 
 ## Backup, restore, and update
 
